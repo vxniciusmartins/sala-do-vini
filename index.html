@@ -119,7 +119,8 @@
   .pill{font-size:12.5px;color:var(--mut);background:var(--s1);border:1px solid var(--line);padding:4px 10px;border-radius:99px}
   #top .sp{flex:1}
   #main{flex:1;display:flex;min-height:0;gap:12px;padding:0 16px}
-  #grid{flex:1;display:grid;gap:10px;align-content:center;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));overflow:auto;min-width:0}
+  #grid{flex:1;min-width:0;overflow:auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px}
+  #grid .tile{width:var(--tw,320px)}
   .tile{position:relative;background:#07080c;border-radius:18px;overflow:hidden;aspect-ratio:16/9;outline:2px solid transparent;outline-offset:-2px;transition:outline-color .15s}
   .tile.talking{outline-color:var(--green)}
   .tile>video{width:100%;height:100%;object-fit:contain;display:block}
@@ -136,12 +137,27 @@
   .pip.mirror video{transform:scaleX(-1)}
   .pip.mini{width:56px}
   /* modo cinema */
-  #grid.focus{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
-  #grid.focus .tile{width:176px;height:99px;aspect-ratio:auto;border-radius:12px}
-  #grid.focus .tile.big{order:-1;width:100%;height:calc(100% - 107px);border-radius:18px}
+  #grid.focus{gap:8px}
+  #grid.focus .tile{width:160px;height:90px;aspect-ratio:auto;border-radius:12px}
+  #grid.focus .tile.big{order:-1;width:var(--bw);height:var(--bh);margin-inline:calc((100% - var(--bw)) / 2);border-radius:18px}
   #grid.focus .tile:not(.big) .label{font-size:11px;bottom:6px;left:6px;padding:2px 8px}
   #grid.focus .tile:not(.big) .tt,#grid.focus .tile:not(.big) .pip{display:none}
-  #grid.focus.solo .tile.big{height:100%}
+  /* modo cinema: só o destaque, ocupando tudo */
+  #app[data-view=cinema] #top{display:none}
+  #app[data-view=cinema] #main{padding:0;gap:0}
+  #app[data-view=cinema] #grid{gap:0;align-content:center}
+  #app[data-view=cinema] #grid .tile:not(.big){display:none}
+  #app[data-view=cinema] #grid .tile.big{margin:0;border-radius:0;outline:none}
+  #app[data-view=cinema] #bottom{position:fixed;left:0;right:0;bottom:0;padding-top:40px;background:linear-gradient(transparent,rgba(0,0,0,.8));transition:opacity .3s;z-index:15}
+  #app[data-view=cinema] #chat{margin:0;border-radius:0;z-index:16}
+  #app[data-view=cinema].idle #bottom{opacity:0;pointer-events:none}
+  #app[data-view=cinema].idle{cursor:none}
+  #app[data-view=cinema].idle .tile .label{opacity:0;transition:opacity .3s}
+  .views{display:flex;background:var(--s2);border-radius:14px;padding:3px;gap:2px}
+  .views button{width:42px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--mut)}
+  .views button:hover{color:var(--txt);background:var(--s2)}
+  .views button.on{background:var(--grad);color:#12131a}
+  .views svg{width:18px;height:18px}
 
   /* chat */
   #chat{width:330px;background:var(--s1);border:1px solid var(--line);border-radius:18px;display:none;flex-direction:column;overflow:hidden;position:relative}
@@ -315,6 +331,13 @@
       <div class="ctl" id="cCam"><button class="btn" id="bCam" title="Câmera"></button><button class="more" data-menu="cam" title="Escolher câmera"></button></div>
       <div class="ctl" id="cScreen"><button class="btn" id="bScreen" title="Compartilhar tela"></button><button class="more" data-menu="screen" title="Qualidade da transmissão"></button></div>
       <span class="sep"></span>
+      <div class="views" id="views">
+        <button data-v="grid" title="Grade: todo mundo do mesmo tamanho (G)"></button>
+        <button data-v="theater" title="Teatro: destaque grande e o resto embaixo (T)"></button>
+        <button data-v="cinema" title="Cinema: só o destaque, ocupando tudo (C)"></button>
+        <button data-v="full" title="Tela cheia (F)"></button>
+      </div>
+      <span class="sep"></span>
       <button class="solo-btn" id="bLink" title="Copiar link da sala"></button>
       <button class="solo-btn" id="bChat" title="Chat"></button>
       <span class="sep"></span>
@@ -376,6 +399,9 @@ const P = {
   vol:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
   full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  theater:'<rect x="2" y="3" width="20" height="12" rx="2"/><rect x="3" y="18" width="5" height="3" rx="1"/><rect x="9.5" y="18" width="5" height="3" rx="1"/><rect x="16" y="18" width="5" height="3" rx="1"/>',
+  cinema:'<rect x="2" y="2" width="20" height="20" rx="2.5"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
   lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
   trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -425,8 +451,10 @@ function show(v){ document.querySelectorAll('#lobby .view').forEach(x => x.class
 
 (async () => {
   try {
-    if (FIREBASE_CONFIG.apiKey) DB = await window.DBReady;
-    else if (['localhost','127.0.0.1'].includes(location.hostname)) DB = makeMockDB();
+    const local = ['localhost','127.0.0.1'].includes(location.hostname);
+    if (local && new URLSearchParams(location.search).has('teste')) DB = makeMockDB();   // banco de teste no computador
+    else if (FIREBASE_CONFIG.apiKey) DB = await window.DBReady;
+    else if (local) DB = makeMockDB();
     else return show('vSetup');
   } catch(e){ console.error(e); $('#vSetup .muted').textContent = 'Não consegui conectar ao Firebase. Confira o FIREBASE_CONFIG.'; return show('vSetup'); }
   DB.onUser(onUser);
@@ -717,6 +745,7 @@ async function joinRoom(id, key){
   $('#roomname').innerHTML = (rooms[id]?.locked ? icon('lock') : '') + esc(rooms[id]?.name || id);
   addCamTile('me', me.uid, localStream, true);
   updateWho();
+  applyView();
   connect();
 }
 
@@ -980,7 +1009,11 @@ function makeTile(key){
   if (t) return t;
   t = document.createElement('div'); t.className = 'tile'; t.dataset.key = key;
   t.innerHTML = '<video autoplay playsinline></video><div class="label"></div><div class="tt"></div>';
-  t.onclick = e => { if (!e.target.closest('.tt,.pip')) focusTile(t.classList.contains('big') ? null : t); };
+  t.onclick = e => {
+    if (e.target.closest('.tt,.pip')) return;
+    if (!t.classList.contains('big')) focusTile(t);
+    else if (!fullOn && viewMode === 'theater') setView('grid');
+  };
   $('#grid').appendChild(t);
   return t;
 }
@@ -1033,7 +1066,7 @@ function addScreenTile(ownerId, name, stream, mine){
   const pip = t.querySelector('.pip');
   if (camStream) setVideo(pip.querySelector('video'), camStream, true);
   pip.classList.toggle('mirror', mine && videoTrack === camTrack);
-  if (!mine) focusTile(t);
+  if (!mine){ if (viewMode === 'grid' && !fullOn) autoTheater = true; focusTile(t); }
   return t;
 }
 function paintLabel(t){
@@ -1054,15 +1087,86 @@ function removeTile(key){
   t.remove();
   if (wasBig){
     const other = document.querySelector('.tile[data-key$=":screen"]:not([data-key="me:screen"])');
-    focusTile(other);
+    if (other) focusTile(other);
+    else if (autoTheater && key.endsWith(':screen')){ autoTheater = false; setView('grid'); }
+    else focusTile(null);
   }
+  layout();
+}
+
+// ---------- modos de visualização ----------
+let viewMode = ['grid','theater','cinema'].includes(localStorage.getItem('vtv-view')) ? localStorage.getItem('vtv-view') : 'grid';
+let fullOn = false, autoTheater = false;
+function setView(m){
+  if (m === 'full') return toggleFull();
+  autoTheater = false;
+  viewMode = m; localStorage.setItem('vtv-view', m);
+  applyView();
+}
+function applyView(){
+  const g = $('#grid'), mode = fullOn ? 'cinema' : viewMode;
+  $('#app').dataset.view = mode;
+  if (mode !== 'grid' && !g.querySelector('.tile.big')) pickDefaultFocus();
+  g.classList.toggle('focus', mode !== 'grid');
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === (fullOn ? 'full' : viewMode)));
+  layout(); wake();
+}
+function pickDefaultFocus(){
+  const t = document.querySelector('#grid .tile[data-key$=":screen"]:not([data-key="me:screen"])')
+         || document.querySelector('#grid .tile:not([data-key="me"]):not([data-key="me:screen"])')
+         || document.querySelector('#grid .tile');
+  document.querySelectorAll('#grid .tile.big').forEach(x => x.classList.remove('big'));
+  t?.classList.add('big');
 }
 function focusTile(t){
-  const g = $('#grid');
-  g.querySelectorAll('.tile').forEach(x => x.classList.remove('big'));
-  if (t){ t.classList.add('big'); g.classList.add('focus'); } else g.classList.remove('focus');
-  g.classList.toggle('solo', g.children.length === 1);
+  document.querySelectorAll('#grid .tile').forEach(x => x.classList.remove('big'));
+  if (t){
+    t.classList.add('big');
+    if (viewMode === 'grid' && !fullOn){ viewMode = 'theater'; }
+  } else if (viewMode !== 'grid' || fullOn) pickDefaultFocus();
+  applyView();
 }
+function layout(){
+  const g = $('#grid'); if (!g || !g.clientWidth) return;
+  const W = g.clientWidth, H = g.clientHeight, gap = 10, mode = $('#app').dataset.view || 'grid';
+  const n = g.querySelectorAll('.tile').length || 1;
+  if (mode === 'grid'){
+    let best = 0;
+    for (let cols = 1; cols <= n; cols++){
+      const rows = Math.ceil(n / cols);
+      best = Math.max(best, Math.min((W - gap*(cols-1)) / cols, ((H - gap*(rows-1)) / rows) * 16/9));
+    }
+    g.style.setProperty('--tw', Math.floor(Math.min(best, 560)) + 'px');
+  } else if (mode === 'cinema'){
+    g.style.setProperty('--bw', W + 'px'); g.style.setProperty('--bh', H + 'px');
+  } else {
+    let h = H - (n > 1 ? 106 : 0), w = Math.min(W, 1280, W * 0.94);
+    if (w / h > 16/9) w = h * 16/9; else h = w * 9/16;
+    g.style.setProperty('--bw', Math.floor(w) + 'px'); g.style.setProperty('--bh', Math.floor(h) + 'px');
+  }
+}
+new ResizeObserver(() => layout()).observe($('#grid'));
+new MutationObserver(() => layout()).observe($('#grid'), {childList:true});
+function toggleFull(){
+  if (document.fullscreenElement) return document.exitFullscreen();
+  const el = document.documentElement;
+  if (!el.requestFullscreen){ toast('Tela cheia não funciona neste navegador. Usando o modo Cinema.'); return setView('cinema'); }
+  el.requestFullscreen().catch(() => toast('O navegador não deixou entrar em tela cheia'));
+}
+document.addEventListener('fullscreenchange', () => { fullOn = document.fullscreenElement === document.documentElement; applyView(); });
+document.querySelectorAll('#views button').forEach(b => { b.innerHTML = icon(b.dataset.v === 'full' ? 'full' : b.dataset.v); b.onclick = () => setView(b.dataset.v); });
+document.addEventListener('keydown', e => {
+  if ($('#app').style.display !== 'flex' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea,select')) return;
+  const m = {g:'grid', t:'theater', c:'cinema', f:'full'}[e.key.toLowerCase()];
+  if (m){ e.preventDefault(); setView(m); }
+});
+// no cinema, a barra some quando o mouse fica parado
+let idleT;
+function wake(){
+  $('#app').classList.remove('idle'); clearTimeout(idleT);
+  idleT = setTimeout(() => { if (!openMenuEl && !$('#bottom').matches(':hover')) $('#app').classList.add('idle'); }, 2500);
+}
+['mousemove','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, wake, {passive:true}));
 function watchTalking(node, getTile){
   try {
     const an = audioCtx.createAnalyser(); an.fftSize = 512; node.connect(an);
