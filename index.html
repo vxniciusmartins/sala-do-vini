@@ -38,6 +38,7 @@
   .lead{margin:-8px 0 0;color:var(--mut)}
   #pv{position:relative;border-radius:20px;overflow:hidden;background:#07080c;aspect-ratio:16/9;border:1px solid var(--line)}
   #preview{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+  #preview.flat{transform:none}
   #pvmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13.5px;text-align:center;padding:24px}
   #pvctl{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
   .round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(15,16,22,.7);backdrop-filter:blur(8px);border:1px solid var(--line)}
@@ -99,6 +100,7 @@
   .tabs button{padding:8px 12px;border-radius:10px;font-weight:600;color:var(--mut)}
   .tabs button.on{background:var(--s2);color:var(--txt)}
   .sbody{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .sbody{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
   .prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--s1)}
   .prow .pn{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   select{font:inherit;color:var(--txt);background:#1e2130;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
@@ -107,6 +109,32 @@
   .rrow .nm{flex:1;min-width:140px;padding:8px 10px}
   .rrow label{font-size:12.5px;color:var(--mut);display:flex;gap:6px;align-items:center}
   .tile .label .tag{font-size:10px}
+  /* ajustes */
+  #settings .sheet{max-width:560px}
+  .set{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--s1)}
+  .set h5{margin:2px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+  .srow{display:flex;align-items:center;gap:12px;min-height:38px;padding:5px 0}
+  .srow[hidden]{display:none}
+  .srow .st{flex:1;min-width:0}
+  .srow .st b{display:block;font-weight:600;font-size:13.5px}
+  .srow .st small{display:block;color:var(--mut);font-size:12px;line-height:1.35;margin-top:1px}
+  .srow select{max-width:240px;min-width:0}
+  .srow input[type=range]{width:150px;accent-color:var(--a1)}
+  .srow output{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:12.5px}
+  .tgl{position:relative;width:40px;height:23px;flex:none}
+  .tgl input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+  .tgl i{position:absolute;inset:0;border-radius:99px;background:var(--s3);transition:background .15s}
+  .tgl i::after{content:'';position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#cfd3df;transition:transform .15s}
+  .tgl input:checked+i{background:var(--a1)}
+  .tgl input:checked+i::after{transform:translateX(17px);background:#fff}
+  .tgl input:focus-visible+i{outline:2px solid var(--a2);outline-offset:2px}
+  .meter{position:relative;width:206px;height:8px;border-radius:99px;background:var(--s3)}
+  .meter b{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--green) 60%,#facc15 85%,var(--red))}
+  .meter i{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:#fff;display:none}
+  .ghost{padding:8px 14px;border-radius:10px;background:var(--s2);font-weight:600;font-size:13px}
+  .ghost:hover{background:var(--s3)}
+  kbd{font:600 12px/1.6 inherit;background:var(--s2);border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;padding:1px 8px;min-width:30px;text-align:center}
+  @media (max-width:560px){ .srow{flex-wrap:wrap} .srow .st{flex-basis:100%} .srow select,.srow input[type=range],.meter{flex:1;max-width:none} }
   .tt .kick{color:#ffb4b4}
   .m .h .tag{font-size:9.5px;padding:0 6px}
   #roomname{display:inline-flex;align-items:center;gap:5px}
@@ -345,6 +373,7 @@
         <button data-v="full" title="Tela cheia (F)"></button>
       </div>
       <span class="sep"></span>
+      <button class="solo-btn" id="bSet" title="Ajustes de áudio e vídeo"></button>
       <button class="solo-btn" id="bLink" title="Copiar link da sala"></button>
       <button class="solo-btn" id="bChat" title="Chat"></button>
       <span class="sep"></span>
@@ -357,6 +386,11 @@
   <div class="shead"><b>Gerenciar</b><button id="admX" title="Fechar"></button></div>
   <div class="tabs"><button data-t="people" class="on">Pessoas</button><button data-t="roles">Cargos</button><button data-t="clean">Limpeza</button></div>
   <div class="sbody" id="admBody"></div>
+</div></div>
+<div class="modal" id="settings"><div class="sheet">
+  <div class="shead"><b>Ajustes</b><button id="setX" title="Fechar"></button></div>
+  <div class="tabs"><button data-t="audio" class="on">Áudio</button><button data-t="video">Vídeo</button><button data-t="keys">Atalhos</button></div>
+  <div class="sbody" id="setBody"></div>
 </div></div>
 <div id="toast"></div>
 <div id="zoom"><img alt=""></div>
@@ -389,6 +423,19 @@ const QUALITY = {
   light: {label:'Leve',        desc:'720p · 30 fps',  w:1280, h:720,  fps:30, bitrate: 2_000_000},
 };
 let quality = QUALITY[localStorage.getItem('rs-q')] ? localStorage.getItem('rs-q') : 'max';
+const CAMQ = {
+  '480':  {label:'Leve (480p)',     w:854,  h:480,  bitrate:  800_000},
+  '720':  {label:'Padrão (720p)',   w:1280, h:720,  bitrate:1_500_000},
+  '1080': {label:'Full HD (1080p)', w:1920, h:1080, bitrate:2_500_000},
+};
+// Ajustes de áudio/vídeo: ficam salvos neste navegador.
+const A_DEFAULTS = {ns:true, ec:true, agc:true, ai:true, gate:false, gateDb:-50, inVol:100, outVol:100, ptt:false, mirror:true, camQ:'720', micId:'', camId:'', outId:''};
+let A = {...A_DEFAULTS};
+try { Object.assign(A, JSON.parse(localStorage.getItem('vtv-audio') || '{}')); } catch(e){}
+if (!CAMQ[A.camQ]) A.camQ = '720';
+const saveA = () => localStorage.setItem('vtv-audio', JSON.stringify(A));
+// Redução de ruído com IA (RNNoise, código aberto) rodando no próprio navegador.
+const NS_CDN = 'https://cdn.jsdelivr.net/npm/@sapphi-red/web-noise-suppressor@0.4.2/dist/';
 
 // ================= ícones =================
 const P = {
@@ -406,6 +453,7 @@ const P = {
   vol:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
   full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
+  sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   theater:'<rect x="2" y="3" width="20" height="12" rx="2"/><rect x="3" y="18" width="5" height="3" rx="1"/><rect x="9.5" y="18" width="5" height="3" rx="1"/><rect x="16" y="18" width="5" height="3" rx="1"/>',
   cinema:'<rect x="2" y="2" width="20" height="20" rx="2.5"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
@@ -423,7 +471,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 // ================= estado =================
 let peer, beacon, beaconConn, myId, myName, room, leaving = false;
 let camTrack = null, camOn = true, blankTrack, videoTrack;
-let audioCtx, mixDest, micGain, micSource = null, micStream = null, micOn = true, outputId = '';
+let audioCtx, mixDest, micGain, micSource = null, micStream = null, micOn = true, outputId = A.outId || '';
+let inVolNode, meterAn, monitorGain, chainNodes = [], monitorOn = false, pttDown = false;
 let screenStream = null;
 const localStream = new MediaStream();
 const calls = new Map();       // id -> {call, stream, tile, name}       (câmera/voz)
@@ -755,8 +804,8 @@ function askMedia(){
     if (!navigator.mediaDevices?.getUserMedia) return null;
     try {
       return await navigator.mediaDevices.getUserMedia({
-        video:{width:{ideal:1280},height:{ideal:720}},
-        audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
+        video:{width:{ideal:CAMQ[A.camQ].w},height:{ideal:CAMQ[A.camQ].h},...(A.camId ? {deviceId:{ideal:A.camId}} : {})},
+        audio:{...(A.micId ? {deviceId:{ideal:A.micId}} : {}),echoCancellation:A.ec,noiseSuppression:A.ns,autoGainControl:A.agc}
       });
     } catch(e){
       if (e.name === 'NotAllowedError') return null;
@@ -777,6 +826,7 @@ function paintLobby(){
   $('#lMic').innerHTML = icon('mic', !micOn); $('#lMic').classList.toggle('off', !micOn);
   $('#lCam').innerHTML = icon('cam', !camOn); $('#lCam').classList.toggle('off', !camOn);
   $('#preview').style.visibility = camOn ? 'visible' : 'hidden';
+  $('#preview').classList.toggle('flat', !A.mirror);
   $('#pvmsg').style.display = (camOn && lobbyHasVideo) ? 'none' : 'flex';
 }
 paintLobby();
@@ -859,12 +909,21 @@ function makeBlankTrack(){
 
 async function setupMedia(){
   const s = await mediaReady;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ms = s?.getAudioTracks().length ? new MediaStream(s.getAudioTracks()) : null;
+  // 48 kHz é o que a IA de ruído espera; se o navegador não aceitar, usa o padrão.
+  try { audioCtx = new AC({sampleRate:48000}); if (ms) audioCtx.createMediaStreamSource(ms).disconnect(); }
+  catch(e){ try { audioCtx?.close(); } catch(_){} audioCtx = new AC(); }
   mixDest = audioCtx.createMediaStreamDestination();
   micGain = audioCtx.createGain(); micGain.connect(mixDest);
+  inVolNode = audioCtx.createGain(); inVolNode.gain.value = A.inVol / 100;
+  meterAn = audioCtx.createAnalyser(); meterAn.fftSize = 1024;
+  monitorGain = audioCtx.createGain(); monitorGain.gain.value = 0; monitorGain.connect(audioCtx.destination);
+  if (outputId && audioCtx.setSinkId) audioCtx.setSinkId(outputId === 'default' ? '' : outputId).catch(()=>{});
   blankTrack = makeBlankTrack();
-  if (s?.getAudioTracks().length) attachMic(new MediaStream(s.getAudioTracks()));
+  if (ms) attachMic(ms);
   else micOn = false;
+  buildChain();
   camTrack = s?.getVideoTracks()[0] || null;
   if (!camTrack) camOn = false; else camTrack.enabled = camOn;
   applyMic();
@@ -875,16 +934,70 @@ async function setupMedia(){
   if (!navigator.mediaDevices?.getDisplayMedia) $('#cScreen').style.display = 'none'; // celular
   paintBar();
 }
+// Caminho do som: microfone → volume de entrada → [IA de ruído] → [portão] → mudo → sala
 function attachMic(stream){
   micSource?.disconnect();
   micStream?.getTracks().forEach(t => t.stop());
   micStream = stream;
-  micSource = audioCtx.createMediaStreamSource(stream); micSource.connect(micGain);
+  micSource = audioCtx.createMediaStreamSource(stream); micSource.connect(inVolNode);
+}
+const nsLoad = {};
+function loadNS(kind){
+  if (!nsLoad[kind]){
+    nsLoad[kind] = (async () => {
+      if (!audioCtx.audioWorklet) throw new Error('sem AudioWorklet');
+      await audioCtx.audioWorklet.addModule(NS_CDN + (kind === 'ai' ? 'rnnoise/workletProcessor.js' : 'noiseGate/workletProcessor.js'));
+      if (kind !== 'ai') return null;
+      if (audioCtx.sampleRate !== 48000) throw new Error('taxa ' + audioCtx.sampleRate);
+      const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+      const r = await fetch(NS_CDN + (simd ? 'rnnoise_simd.wasm' : 'rnnoise.wasm'));
+      if (!r.ok) throw new Error('wasm ' + r.status);
+      return r.arrayBuffer();
+    })();
+    nsLoad[kind].catch(() => delete nsLoad[kind]);
+  }
+  return nsLoad[kind];
+}
+const MONO = {channelCount:1, channelCountMode:'explicit', channelInterpretation:'speakers'};
+async function buildChain(){
+  if (!inVolNode) return;
+  const my = buildChain.n = (buildChain.n || 0) + 1;
+  let ai = null, gate = null;
+  if (A.ai){
+    try {
+      const wasmBinary = await loadNS('ai');
+      ai = new AudioWorkletNode(audioCtx, '@sapphi-red/web-noise-suppressor/rnnoise', {...MONO, processorOptions:{maxChannels:1, wasmBinary}});
+    } catch(e){ console.warn('IA de ruído', e); A.ai = false; saveA(); toast('A redução de ruído com IA não funcionou neste navegador'); renderSettingsIfOpen(); }
+  }
+  if (A.gate){
+    try {
+      await loadNS('gate');
+      gate = new AudioWorkletNode(audioCtx, '@sapphi-red/web-noise-suppressor/noise-gate', {...MONO, processorOptions:{openThreshold:A.gateDb, closeThreshold:A.gateDb - 6, holdMs:250, maxChannels:1}});
+    } catch(e){ console.warn('portão', e); A.gate = false; saveA(); toast('O portão de ruído não funcionou neste navegador'); renderSettingsIfOpen(); }
+  }
+  if (my !== buildChain.n){ [ai, gate].forEach(n => n?.port.postMessage('destroy')); return; } // outra mudança chegou antes
+  inVolNode.disconnect(); chainNodes.forEach(n => { n.disconnect(); n.port.postMessage('destroy'); });
+  chainNodes = [ai, gate].filter(Boolean);
+  let last = inVolNode;
+  if (ai){ last.connect(ai); last = ai; }
+  last.connect(meterAn);                 // o medidor mostra o som antes do portão
+  if (gate){ last.connect(gate); last = gate; }
+  last.connect(micGain); last.connect(monitorGain);
 }
 function applyMic(){
-  micGain.gain.value = micOn ? 1 : 0;
+  if (!micGain) return;
+  const live = micOn && (!A.ptt || pttDown);
+  micGain.gain.setTargetAtTime(live ? 1 : 0, audioCtx.currentTime, 0.012);
   micStream?.getAudioTracks().forEach(t => t.enabled = micOn);
 }
+function micConstraints(id){
+  return {...(id ? {deviceId:{exact:id}} : {}), echoCancellation:A.ec, noiseSuppression:A.ns, autoGainControl:A.agc};
+}
+async function openMic(id){
+  const s = await navigator.mediaDevices.getUserMedia({audio: micConstraints(id)});
+  attachMic(s); applyMic(); return s;
+}
+const curMicId = () => micStream?.getAudioTracks()[0]?.getSettings().deviceId || A.micId || '';
 
 function setVideoTrack(t){
   if (videoTrack === t) return;
@@ -895,7 +1008,7 @@ function setVideoTrack(t){
   refreshMirrors();
 }
 function refreshMirrors(){
-  const mirror = videoTrack === camTrack;
+  const mirror = A.mirror && videoTrack === camTrack;
   const me = document.querySelector('.tile[data-key="me"]');
   if (me){ me.classList.toggle('mirror', mirror); me.querySelector('video').srcObject = localStream; }
   const pip = document.querySelector(`.tile[data-key="me:screen"] .pip`);
@@ -908,6 +1021,8 @@ function paintBar(){
   $('#bScreen').innerHTML = icon('screen'); $('#cScreen').classList.toggle('live', !!screenStream);
   $('#bScreen').title = screenStream ? 'Parar de compartilhar' : 'Compartilhar tela';
   document.querySelectorAll('.more').forEach(b => b.innerHTML = icon('up'));
+  $('#cMic').classList.toggle('live', A.ptt && micOn && pttDown);
+  $('#bMic').title = A.ptt ? (micOn ? 'Apertar para falar: segure Espaço (M desliga)' : 'Microfone desligado (M)') : 'Microfone (M)';
 }
 
 $('#bMic').onclick = () => {
@@ -922,23 +1037,39 @@ $('#bCam').onclick = () => {
 
 async function switchMic(deviceId){
   try {
-    const s = await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:deviceId},echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-    attachMic(s); if (!micOn){ micOn = true; } applyMic(); paintBar();
+    const s = await openMic(deviceId);
+    A.micId = deviceId; saveA();
+    if (!micOn){ micOn = true; applyMic(); } paintBar();
     toast('Microfone: ' + (s.getAudioTracks()[0].label || 'trocado'));
   } catch(e){ toast('Não consegui usar esse microfone'); }
 }
 async function switchCam(deviceId){
   try {
-    const s = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId},width:{ideal:1280},height:{ideal:720}}});
+    const q = CAMQ[A.camQ];
+    const s = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId},width:{ideal:q.w},height:{ideal:q.h}}});
+    A.camId = deviceId; saveA();
     const old = camTrack; camTrack = s.getVideoTracks()[0];
     camOn = true; camTrack.enabled = true;
     setVideoTrack(camTrack); old?.stop(); paintBar(); refreshMirrors();
   } catch(e){ toast('Não consegui usar essa câmera'); }
 }
 function setOutput(id){
-  outputId = id;
+  outputId = id; A.outId = id; saveA();
   document.querySelectorAll('video').forEach(v => v.setSinkId?.(id).catch(()=>{}));
+  audioCtx?.setSinkId?.(id === 'default' ? '' : id).catch(()=>{});
 }
+async function setCamQ(k){
+  A.camQ = k; saveA(); const q = CAMQ[k];
+  await camTrack?.applyConstraints({width:{ideal:q.w},height:{ideal:q.h}}).catch(()=>{});
+  for (const {call} of calls.values()) if (call.peerConnection) tuneCam(call.peerConnection);
+  toast('Câmera: ' + q.label);
+}
+// volume de cada pessoa × volume geral
+function applyVol(v){
+  const t = v.closest('.tile');
+  v.volume = Math.max(0, Math.min(1, (t?.dataset.vol ? +t.dataset.vol : 1) * A.outVol / 100));
+}
+function applyVolumes(){ document.querySelectorAll('.tile>video').forEach(v => { if (!v.muted) applyVol(v); }); }
 
 // ================= compartilhar tela =================
 $('#bScreen').onclick = async () => {
@@ -998,7 +1129,7 @@ function tuneScreen(pc){
 function tuneCam(pc){
   const s = pc.getSenders().find(s => s.track?.kind === 'video'); if (!s) return;
   const p = s.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
-  p.encodings[0].maxBitrate = 1_500_000;
+  p.encodings[0].maxBitrate = CAMQ[A.camQ].bitrate;
   s.setParameters(p).catch(()=>{});
 }
 async function setQuality(k){
@@ -1045,12 +1176,16 @@ async function buildMenu(kind, m){
       head(m, 'Saída de som');
       outs.forEach((d,i) => item(m, d.label || 'Saída ' + (i+1), d.deviceId === (outputId || 'default'), () => setOutput(d.deviceId)));
     }
+    head(m, 'Mais');
+    item(m, 'Redução de ruído e ajustes…', false, () => openSettings('audio'));
   } else if (kind === 'cam'){
     head(m, 'Câmera');
     const cur = camTrack?.getSettings().deviceId;
     const vids = devs.filter(d => d.kind === 'videoinput');
     if (!vids.length) m.insertAdjacentHTML('beforeend', '<p>Nenhuma câmera encontrada</p>');
     vids.forEach((d,i) => item(m, d.label || 'Câmera ' + (i+1), d.deviceId === cur, () => switchCam(d.deviceId)));
+    head(m, 'Mais');
+    item(m, 'Qualidade e espelho…', false, () => openSettings('video'));
   } else if (kind === 'screen'){
     head(m, 'Qualidade da transmissão');
     for (const [k,q] of Object.entries(QUALITY)) item(m, q.label, k === quality, () => setQuality(k), q.desc);
@@ -1083,7 +1218,7 @@ function addTools(t, withVolume, kickable){
   if (withVolume){
     const l = document.createElement('label');
     l.innerHTML = icon('vol') + '<input type="range" min="0" max="1" step="0.05" value="1">';
-    l.querySelector('input').oninput = e => t.querySelector(':scope>video').volume = e.target.value;
+    l.querySelector('input').oninput = e => { t.dataset.vol = e.target.value; applyVol(t.querySelector(':scope>video')); };
     tt.append(l);
   }
   const fs = document.createElement('button'); fs.innerHTML = icon('full') + 'Tela cheia';
@@ -1094,6 +1229,7 @@ function setVideo(v, stream, muted){
   v.muted = !!muted;
   if (v.srcObject !== stream) v.srcObject = stream;
   if (outputId) v.setSinkId?.(outputId).catch(()=>{});
+  if (!v.muted) applyVol(v);
   v.play?.().catch(()=>{});
 }
 function addCamTile(key, uid, stream, mine, fallbackName){
@@ -1102,7 +1238,7 @@ function addCamTile(key, uid, stream, mine, fallbackName){
   if (!t.dataset.ready){ addTools(t, !mine, !mine); t.dataset.ready = 1; }
   paintLabel(t);
   setVideo(t.querySelector('video'), stream, mine);
-  if (mine) t.classList.toggle('mirror', videoTrack === camTrack);
+  if (mine) t.classList.toggle('mirror', A.mirror && videoTrack === camTrack);
   return t;
 }
 function addScreenTile(ownerId, name, stream, mine){
@@ -1120,7 +1256,7 @@ function addScreenTile(ownerId, name, stream, mine){
   const camStream = mine ? localStream : calls.get(ownerId)?.stream;
   const pip = t.querySelector('.pip');
   if (camStream) setVideo(pip.querySelector('video'), camStream, true);
-  pip.classList.toggle('mirror', mine && videoTrack === camTrack);
+  pip.classList.toggle('mirror', mine && A.mirror && videoTrack === camTrack);
   if (!mine){ if (viewMode === 'grid' && !fullOn) autoTheater = true; focusTile(t); }
   return t;
 }
@@ -1211,10 +1347,23 @@ function toggleFull(){
 document.addEventListener('fullscreenchange', () => { fullOn = document.fullscreenElement === document.documentElement; applyView(); });
 document.querySelectorAll('#views button').forEach(b => { b.innerHTML = icon(b.dataset.v === 'full' ? 'full' : b.dataset.v); b.onclick = () => setView(b.dataset.v); });
 document.addEventListener('keydown', e => {
-  if ($('#app').style.display !== 'flex' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea,select')) return;
-  const m = {g:'grid', t:'theater', c:'cinema', f:'full'}[e.key.toLowerCase()];
+  if ($('#app').style.display !== 'flex') return;
+  if (e.key === 'Escape' && $('#settings').classList.contains('on')) return closeSettings();
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input[type=text],input[type=password],input:not([type]),textarea,select,[contenteditable]')) return;
+  if (e.code === 'Space' && A.ptt){
+    e.preventDefault();
+    if (!pttDown){ pttDown = true; applyMic(); paintBar(); }
+    return;
+  }
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm'){ e.preventDefault(); $('#bMic').click(); return; }
+  const m = {g:'grid', t:'theater', c:'cinema', f:'full'}[k];
   if (m){ e.preventDefault(); setView(m); }
 });
+function releasePtt(){ if (pttDown){ pttDown = false; applyMic(); paintBar(); } }
+document.addEventListener('keyup', e => { if (e.code === 'Space') releasePtt(); });
+window.addEventListener('blur', releasePtt);
 // no cinema, a barra some quando o mouse fica parado
 let idleT;
 function wake(){
@@ -1572,6 +1721,153 @@ function toggleChat(force){
 }
 $('#bChat').onclick = () => toggleChat();
 $('#chatX').onclick = () => toggleChat(false);
+
+// ================= ajustes =================
+let setTab = 'audio', meterRAF = 0;
+function openSettings(tab){
+  if (!audioCtx) return toast('Os ajustes ficam disponíveis dentro da sala');
+  if (tab) setTab = tab;
+  $('#settings').classList.add('on'); renderSettings();
+}
+function closeSettings(){
+  $('#settings').classList.remove('on'); cancelAnimationFrame(meterRAF);
+  if (monitorOn){ monitorOn = false; monitorGain.gain.value = 0; }
+}
+function renderSettingsIfOpen(){ if ($('#settings').classList.contains('on')) renderSettings(); }
+$('#setX').innerHTML = icon('x');
+$('#setX').onclick = closeSettings;
+$('#settings').onclick = e => { if (e.target.id === 'settings') closeSettings(); };
+document.querySelectorAll('#settings .tabs button').forEach(b => b.onclick = () => { setTab = b.dataset.t; renderSettings(); });
+$('#bSet').innerHTML = icon('sliders') + '<span>Ajustes</span>';
+$('#bSet').onclick = () => openSettings();
+
+function swRow(key, title, desc, checked){
+  return `<div class="srow"><div class="st"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div>`
+    + `<label class="tgl"><input type="checkbox" data-k="${key}" ${(checked ?? A[key]) ? 'checked' : ''} aria-label="${title}"><i></i></label></div>`;
+}
+function rangeRow(key, title, desc, min, max, step, unit, id){
+  return `<div class="srow"${id ? ` id="${id}"` : ''}><div class="st"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div>`
+    + `<input type="range" min="${min}" max="${max}" step="${step}" data-r="${key}" value="${A[key]}" aria-label="${title}"><output>${A[key]}${unit}</output></div>`;
+}
+const UNIT = {inVol:'%', outVol:'%', gateDb:' dB'};
+async function renderSettings(){
+  document.querySelectorAll('#settings .tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === setTab));
+  cancelAnimationFrame(meterRAF);
+  const body = $('#setBody');
+  const devs = await navigator.mediaDevices?.enumerateDevices?.().catch(() => []) || [];
+  const opts = (kind, cur, name) => {
+    const list = devs.filter(d => d.kind === kind && d.deviceId !== 'communications');
+    if (!list.length) return '';
+    return list.map((d,i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${esc(d.label || name + ' ' + (i+1))}</option>`).join('');
+  };
+  if (setTab === 'audio'){
+    const mics = opts('audioinput', curMicId(), 'Microfone');
+    const outs = 'setSinkId' in HTMLMediaElement.prototype ? opts('audiooutput', outputId || 'default', 'Saída') : '';
+    body.innerHTML = `
+      <div class="set"><h5>Microfone</h5>
+        <div class="srow"><div class="st"><b>Dispositivo</b></div>${mics ? `<select data-sel="mic" aria-label="Microfone">${mics}</select>` : '<small style="color:var(--mut)">Nenhum microfone encontrado</small>'}</div>
+        ${rangeRow('inVol', 'Volume de entrada', 'Quanto a sua voz chega alto para os outros.', 0, 200, 5, '%')}
+        <div class="srow"><div class="st"><b>Nível</b><small id="meterHint">${micOn ? 'Fale algo para testar.' : 'Seu microfone está desligado.'}</small></div><div class="meter" id="meter"><b></b><i></i></div></div>
+        ${swRow('monitor', 'Ouvir meu microfone', 'Use fone de ouvido para não dar eco.', monitorOn)}
+      </div>
+      <div class="set"><h5>Redução de ruído</h5>
+        ${swRow('ai', 'Redução de ruído com IA', 'Tira teclado, ventilador e barulho de fundo deixando só a voz. Usa um pouco mais do processador.')}
+        ${swRow('ns', 'Redução de ruído do navegador', 'A redução padrão, mais leve. Pode ficar ligada junto com a IA.')}
+        ${swRow('gate', 'Portão de ruído', 'Fecha o microfone quando o som fica abaixo do limite. Bom para teclado mecânico.')}
+        ${rangeRow('gateDb', 'Limite do portão', 'A linha branca no medidor. Fale e deixe a voz passar dela.', -80, -20, 1, ' dB', 'gateRow')}
+        ${swRow('ec', 'Cancelamento de eco', 'Evita que o som da sala volte pelo seu microfone.')}
+        ${swRow('agc', 'Ganho automático', 'Ajusta o volume da sua voz sozinho.')}
+      </div>
+      <div class="set"><h5>Falar</h5>
+        ${swRow('ptt', 'Apertar para falar', 'O microfone só abre enquanto você segura Espaço.')}
+      </div>
+      <div class="set"><h5>Som</h5>
+        ${outs ? `<div class="srow"><div class="st"><b>Saída de som</b></div><select data-sel="out" aria-label="Saída de som">${outs}</select></div>` : ''}
+        ${rangeRow('outVol', 'Volume geral', 'O volume de todo mundo na sala.', 0, 100, 5, '%')}
+        <div class="srow"><div class="st"><b>Testar som</b><small>Toca um bipe curto na saída escolhida.</small></div><button class="ghost" id="beep">Tocar</button></div>
+      </div>`;
+    $('#gateRow').hidden = !A.gate;
+    paintGateMark();
+    meterLoop();
+    $('#beep').onclick = testBeep;
+  } else if (setTab === 'video'){
+    const cams = opts('videoinput', camTrack?.getSettings().deviceId || A.camId, 'Câmera');
+    body.innerHTML = `
+      <div class="set"><h5>Câmera</h5>
+        <div class="srow"><div class="st"><b>Dispositivo</b></div>${cams ? `<select data-sel="cam" aria-label="Câmera">${cams}</select>` : '<small style="color:var(--mut)">Nenhuma câmera encontrada</small>'}</div>
+        <div class="srow"><div class="st"><b>Qualidade da câmera</b><small>Mais alta usa mais internet.</small></div><select data-sel="camQ" aria-label="Qualidade da câmera">${Object.entries(CAMQ).map(([k,q]) => `<option value="${k}" ${k === A.camQ ? 'selected' : ''}>${q.label}</option>`).join('')}</select></div>
+        ${swRow('mirror', 'Espelhar minha imagem', 'Só muda para você. Os outros sempre te veem do jeito certo.')}
+      </div>
+      <div class="set"><h5>Compartilhar tela</h5>
+        <div class="srow"><div class="st"><b>Qualidade da transmissão</b><small>Se travar para os outros, baixe um nível.</small></div><select data-sel="screenQ" aria-label="Qualidade da transmissão">${Object.entries(QUALITY).map(([k,q]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${q.label} · ${q.desc}</option>`).join('')}</select></div>
+      </div>`;
+  } else {
+    const K = [['M','Liga e desliga o microfone'],['Espaço','Falar, com “Apertar para falar” ligado'],['G','Modo grade'],['T','Modo teatro'],['C','Modo cinema'],['F','Tela cheia'],['Esc','Fecha esta janela e sai da tela cheia']];
+    body.innerHTML = `<div class="set"><h5>Atalhos do teclado</h5>${K.map(([k,d]) => `<div class="srow"><div class="st"><b style="font-weight:500">${d}</b></div><kbd>${k}</kbd></div>`).join('')}</div>`;
+  }
+  body.querySelectorAll('[data-k]').forEach(c => c.onchange = () => setOpt(c.dataset.k, c.checked));
+  body.querySelectorAll('[data-r]').forEach(r => {
+    r.oninput = () => {
+      const k = r.dataset.r, v = +r.value;
+      r.nextElementSibling.textContent = v + UNIT[k];
+      if (k === 'inVol') inVolNode.gain.value = v / 100;
+      if (k === 'outVol'){ A.outVol = v; applyVolumes(); }
+      if (k === 'gateDb'){ A.gateDb = v; paintGateMark(); }
+    };
+    r.onchange = () => { A[r.dataset.r] = +r.value; saveA(); if (r.dataset.r === 'gateDb') buildChain(); };
+  });
+  body.querySelectorAll('[data-sel]').forEach(sel => sel.onchange = async () => {
+    const v = sel.value;
+    if (sel.dataset.sel === 'mic') await switchMic(v);
+    if (sel.dataset.sel === 'out'){ setOutput(v); toast('Saída de som trocada'); }
+    if (sel.dataset.sel === 'cam') await switchCam(v);
+    if (sel.dataset.sel === 'camQ') setCamQ(v);
+    if (sel.dataset.sel === 'screenQ') setQuality(v);
+  });
+}
+async function setOpt(k, v){
+  if (k === 'monitor'){
+    monitorOn = v; monitorGain.gain.value = v ? 1 : 0;
+    if (v) audioCtx.resume?.();
+    return;
+  }
+  A[k] = v; saveA();
+  if (k === 'ai'){ if (v) toast('Carregando a redução de ruído com IA…'); await buildChain(); if (v && A.ai) toast('Redução de ruído com IA ligada'); }
+  if (k === 'gate'){ $('#gateRow') && ($('#gateRow').hidden = !v); paintGateMark(); buildChain(); }
+  if (k === 'ns' || k === 'ec' || k === 'agc'){
+    if (!micStream) return;
+    try { await openMic(curMicId()); } catch(e){ toast('Não consegui reabrir o microfone'); }
+  }
+  if (k === 'ptt'){ pttDown = false; applyMic(); paintBar(); toast(v ? 'Apertar para falar ligado: segure Espaço' : 'Microfone sempre aberto'); }
+  if (k === 'mirror'){ refreshMirrors(); $('#preview').classList.toggle('flat', !v); }
+}
+function paintGateMark(){
+  const i = document.querySelector('#meter i'); if (!i) return;
+  i.style.display = A.gate ? 'block' : 'none';
+  i.style.left = ((A.gateDb + 80) / 80 * 100) + '%';
+}
+function meterLoop(){
+  const m = $('#meter');
+  if (!m || !$('#settings').classList.contains('on')) return;
+  const buf = meterLoop.buf || (meterLoop.buf = new Float32Array(meterAn.fftSize));
+  meterAn.getFloatTimeDomainData(buf);
+  let sum = 0; for (const x of buf) sum += x * x;
+  const db = 20 * Math.log10(Math.sqrt(sum / buf.length) || 1e-8);
+  m.querySelector('b').style.width = Math.max(0, Math.min(100, (db + 80) / 80 * 100)) + '%';
+  meterRAF = requestAnimationFrame(meterLoop);
+}
+function testBeep(){
+  audioCtx.resume?.();
+  const t0 = audioCtx.currentTime + 0.02, vol = 0.25 * A.outVol / 100;
+  [[660, 0], [880, 0.2]].forEach(([f, d]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0, t0 + d);
+    g.gain.linearRampToValueAtTime(vol, t0 + d + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);
+    o.start(t0 + d); o.stop(t0 + d + 0.18);
+  });
+}
 
 // ================= resto =================
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3800); }
