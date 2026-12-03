@@ -163,7 +163,14 @@
   #chat{width:330px;background:var(--s1);border:1px solid var(--line);border-radius:18px;display:none;flex-direction:column;overflow:hidden;position:relative}
   #chat.open{display:flex}
   .chead{display:flex;align-items:center;padding:12px 14px;font-weight:700;border-bottom:1px solid var(--line)}
-  .chead button{margin-left:auto;color:var(--mut)}
+  .chead button{color:var(--mut);display:grid;padding:4px;border-radius:8px}
+  .chead button:hover{color:var(--txt);background:var(--s2)}
+  .chead button svg{width:17px;height:17px}
+  #chatClear{margin-left:auto;margin-right:4px}
+  .m .gone{display:block;color:var(--mut);font-size:12px;font-style:italic}
+  .clean-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .clean-stats div{background:var(--s1);border-radius:12px;padding:10px;text-align:center}
+  .clean-stats b{display:block;font-size:20px}
   #msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .m .h{display:flex;gap:8px;align-items:baseline;font-size:12px}
   .m .h b{font-weight:700}
@@ -307,7 +314,7 @@
   <div id="main">
     <div id="grid"></div>
     <aside id="chat">
-      <div class="chead">Chat <button id="chatX" title="Fechar"></button></div>
+      <div class="chead">Chat <button id="chatClear" title="Limpar o chat (só na sua tela)"></button><button id="chatX" title="Fechar"></button></div>
       <div id="msgs"></div>
       <div id="cpanel"></div>
       <form id="chatform">
@@ -348,7 +355,7 @@
 </div>
 <div class="modal" id="admin"><div class="sheet">
   <div class="shead"><b>Gerenciar</b><button id="admX" title="Fechar"></button></div>
-  <div class="tabs"><button data-t="people" class="on">Pessoas</button><button data-t="roles">Cargos</button></div>
+  <div class="tabs"><button data-t="people" class="on">Pessoas</button><button data-t="roles">Cargos</button><button data-t="clean">Limpeza</button></div>
   <div class="sbody" id="admBody"></div>
 </div></div>
 <div id="toast"></div>
@@ -477,7 +484,7 @@ async function onUser(u){
       watching = true;
       DB.watchUsers(x => { users = x; renderHome(); refreshLabels(); renderAdmin(); });
       DB.watchRoles(x => { roles = x; renderHome(); refreshLabels(); renderAdmin(); });
-      DB.watchRooms(x => { rooms = x; roomsLoaded = true; renderRooms(); });
+      DB.watchRooms(x => { const first = !roomsLoaded; rooms = x; roomsLoaded = true; renderRooms(); if (first) maintenance(false); });
     }
     if (!ownerUid) return show('vClaim');
     enterHome();
@@ -578,7 +585,7 @@ function renderRooms(){
     el.querySelector('.rn').textContent = r.name || id;
     el.onclick = e => { if (!e.target.closest('.rdel')) pickRoom(id); };
     el.querySelector('.rdel')?.addEventListener('click', () => {
-      if (confirm('Apagar a sala “' + (r.name || id) + '”?')) DB.deleteRoom(id).catch(() => toast('Não deu pra apagar'));
+      if (confirm('Apagar a sala “' + (r.name || id) + '”?')) deleteRoomClean(id).catch(() => toast('Não deu pra apagar'));
     });
     box.append(el);
   }
@@ -666,6 +673,21 @@ function renderAdmin(force){
       }
       body.append(row);
     }
+  } else if (admTab === 'clean'){
+    const kicks = lastClean.kicks ?? '…';
+    body.innerHTML = `<div class="clean-stats">
+        <div><b>${Object.keys(users).length}</b><span class="mut">pessoas</span></div>
+        <div><b>${Object.keys(roles).length}</b><span class="mut">cargos</span></div>
+        <div><b>${Object.keys(rooms).length}</b><span class="mut">salas</span></div>
+        <div><b>${kicks}</b><span class="mut">bloqueios ativos</span></div>
+      </div>
+      <p class="muted">O Vini.tv quase não guarda nada. <b>Chat, imagens, GIFs, vídeo e tela não são salvos em lugar nenhum</b>: somem quando a pessoa sai da sala. No banco ficam só as pessoas, os cargos, as salas e os bloqueios de 10 minutos de quem foi removido.</p>
+      <p class="muted"><b>Limpeza automática:</b> uma vez por dia, quando você abre o site, os bloqueios vencidos são apagados. Ao apagar uma sala, os bloqueios dela também vão junto. No chat, cada pessoa guarda só as últimas ${CHAT_MAX} mensagens e ${CHAT_IMG_MAX} imagens.</p>
+      <p class="muted">${lastClean.at ? 'Última limpeza: ' + new Date(lastClean.at).toLocaleString('pt-BR') + (lastClean.removed != null ? ' · ' + lastClean.removed + ' item(ns) apagado(s)' : '') : 'Ainda não rodou nesta visita.'}</p>`;
+    const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Limpar agora';
+    b.onclick = async () => { b.disabled = true; b.textContent = 'Limpando…'; const n = await maintenance(true); toast(n ? n + ' bloqueio(s) vencido(s) apagado(s)' : 'Tudo limpo, nada pra apagar'); renderAdmin(true); };
+    body.append(b);
+    if (lastClean.kicks == null) countKicks().then(() => admTab === 'clean' && renderAdmin(true));
   } else {
     body.insertAdjacentHTML('beforeend', '<p class="muted">O Dono pode tudo. Os outros cargos só podem o que estiver marcado.</p>');
     for (const [id, r] of rl){
@@ -692,6 +714,37 @@ function renderAdmin(force){
     add.onclick = () => DB.saveRole('c' + Date.now().toString(36), {name:'Novo cargo', color:'#69db7c', kick:false, createRooms:false, order:50}).catch(() => toast('Não deu pra criar'));
     body.append(add);
   }
+}
+
+// ---------- autolimpeza do banco (só o dono) ----------
+let lastClean = {at: +localStorage.getItem('vtv-maint') || 0, removed: null, kicks: null};
+async function countKicks(){
+  let n = 0;
+  for (const id of Object.keys(rooms)){
+    const ks = await DB.listKicks(id).catch(() => ({}));
+    n += Object.values(ks).filter(k => k.until > Date.now()).length;
+  }
+  lastClean.kicks = n; return n;
+}
+async function maintenance(manual){
+  if (!isOwner()) return 0;
+  if (!manual && Date.now() - lastClean.at < 24*3600*1000) return 0;
+  let removed = 0, active = 0;
+  for (const id of Object.keys(rooms)){
+    const ks = await DB.listKicks(id).catch(() => ({}));
+    for (const [uid, k] of Object.entries(ks)){
+      if (k.until > Date.now()){ active++; continue; }
+      try { await DB.deleteKick(id, uid); removed++; } catch(e){}
+    }
+  }
+  lastClean = {at: Date.now(), removed, kicks: active};
+  localStorage.setItem('vtv-maint', lastClean.at);
+  return removed;
+}
+async function deleteRoomClean(id){
+  const ks = await DB.listKicks(id).catch(() => ({}));
+  for (const uid of Object.keys(ks)) await DB.deleteKick(id, uid).catch(() => {});
+  return DB.deleteRoom(id);
 }
 
 // ---------- câmera/mic: pede UMA vez, ao chegar na tela das salas ----------
@@ -784,6 +837,8 @@ function makeMockDB(){
     deleteRoom: async id => mut(st => delete st.rooms[id]),
     getKick: async (r, uid) => load().kicks[r + '/' + uid] || null,
     setKick: async (r, uid, v) => mut(st => st.kicks[r + '/' + uid] = v),
+    listKicks: async r => Object.fromEntries(Object.entries(load().kicks).filter(([k]) => k.startsWith(r + '/')).map(([k, v]) => [k.slice(r.length + 1), v])),
+    deleteKick: async (r, uid) => mut(st => delete st.kicks[r + '/' + uid]),
   };
 }
 
@@ -1486,13 +1541,27 @@ function renderMsg(d){
   }
   if (d.img && safeImg(d.img)){ const im = document.createElement('img'); im.className = 'ci'; im.src = d.img; body.append(im); }
   body.querySelectorAll('img.ci').forEach(im => { im.onclick = () => { $('#zoom img').src = im.src; $('#zoom').style.display = 'grid'; }; im.onload = scrollChat; });
-  $('#msgs').append(el); scrollChat();
+  $('#msgs').append(el); trimChat(); scrollChat();
   if (!chatEl.classList.contains('open')) $('#bChat').classList.add('unread');
 }
 function sysMsg(text){
   const el = document.createElement('div'); el.className = 'sys'; el.textContent = text;
-  $('#msgs').append(el); scrollChat();
+  $('#msgs').append(el); trimChat(); scrollChat();
 }
+// Autolimpeza: o chat não é salvo em lugar nenhum, mas numa chamada longa
+// guarda só as últimas mensagens e imagens para a página continuar leve.
+const CHAT_MAX = 150, CHAT_IMG_MAX = 20;
+function trimChat(){
+  const box = $('#msgs');
+  while (box.children.length > CHAT_MAX) box.firstElementChild.remove();
+  const imgs = [...box.querySelectorAll('img.ci')];
+  for (const im of imgs.slice(0, Math.max(0, imgs.length - CHAT_IMG_MAX))){
+    const g = document.createElement('span'); g.className = 'gone'; g.textContent = 'imagem antiga removida para deixar o chat leve';
+    im.replaceWith(g);
+  }
+}
+$('#chatClear').innerHTML = icon('trash');
+$('#chatClear').onclick = () => { $('#msgs').innerHTML = ''; sysMsg('Você limpou o chat (só na sua tela)'); };
 function scrollChat(){ $('#msgs').scrollTop = 1e9; }
 $('#zoom').onclick = () => $('#zoom').style.display = 'none';
 
@@ -1552,6 +1621,8 @@ if (window.FIREBASE_CONFIG.apiKey) {
       deleteRoom: id => F.deleteDoc(d('rooms', id)),
       getKick: (room, uid) => data(d('rooms', room, 'kicks', uid)),
       setKick: (room, uid, v) => F.setDoc(d('rooms', room, 'kicks', uid), v),
+      listKicks: async room => { const o = {}; (await F.getDocs(F.collection(db, 'rooms', room, 'kicks'))).forEach(x => o[x.id] = x.data()); return o; },
+      deleteKick: (room, uid) => F.deleteDoc(d('rooms', room, 'kicks', uid)),
     });
   } catch (e) { window._dbReject(e); }
 }
