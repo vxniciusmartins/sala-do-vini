@@ -160,6 +160,10 @@
   .tt>*{display:flex;align-items:center;gap:6px;background:rgba(10,11,16,.75);backdrop-filter:blur(6px);border-radius:99px;padding:5px 10px;font-size:12px}
   .tt svg{width:15px;height:15px}
   .tt input[type=range]{width:80px;accent-color:var(--a1)}
+  .stat{position:absolute;left:10px;top:10px;z-index:2;pointer-events:none;background:rgba(10,11,16,.72);backdrop-filter:blur(6px);border-radius:10px;padding:4px 9px;font-size:11.5px;line-height:1.45;font-variant-numeric:tabular-nums;color:#dfe3ee}
+  .stat .w{color:#ffcf6e}
+  .stat:empty{display:none}
+  #grid.focus .tile:not(.big) .stat{display:none}
   .pip{position:absolute;right:12px;bottom:12px;width:min(22%,240px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:2px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer;transition:width .2s}
   .pip video{width:100%;height:100%;object-fit:cover;display:block}
   .pip.mirror video{transform:scaleX(-1)}
@@ -429,11 +433,18 @@ const CAMQ = {
   '1080': {label:'Full HD (1080p)', w:1920, h:1080, bitrate:2_500_000},
 };
 // Ajustes de áudio/vídeo: ficam salvos neste navegador.
-const A_DEFAULTS = {ns:true, ec:true, agc:true, ai:true, gate:false, gateDb:-50, inVol:100, outVol:100, ptt:false, mirror:true, camQ:'720', micId:'', camId:'', outId:''};
+const A_DEFAULTS = {ns:true, ec:true, agc:true, ai:true, gate:false, gateDb:-50, inVol:100, outVol:100, ptt:false, mirror:true, screenMode:'balanced', stats:true, camQ:'720', micId:'', camId:'', outId:''};
 let A = {...A_DEFAULTS};
 try { Object.assign(A, JSON.parse(localStorage.getItem('vtv-audio') || '{}')); } catch(e){}
 if (!CAMQ[A.camQ]) A.camQ = '720';
 const saveA = () => localStorage.setItem('vtv-audio', JSON.stringify(A));
+// Como a tela se comporta quando a internet aperta
+const SCREEN_MODE = {
+  balanced: {label:'Equilibrado', desc:'meio-termo',             hint:'motion', deg:'balanced'},
+  detail:   {label:'Nitidez',     desc:'vídeos, filmes e texto', hint:'detail', deg:'maintain-resolution'},
+  motion:   {label:'Fluidez',     desc:'jogos',                  hint:'motion', deg:'maintain-framerate'},
+};
+if (!SCREEN_MODE[A.screenMode]) A.screenMode = 'balanced';
 // Redução de ruído com IA (RNNoise, código aberto) rodando no próprio navegador.
 const NS_CDN = 'https://cdn.jsdelivr.net/npm/@sapphi-red/web-noise-suppressor@0.4.2/dist/';
 
@@ -1083,7 +1094,7 @@ $('#bScreen').onclick = async () => {
     });
   } catch(e){ screenStream = null; return; }
   const vt = screenStream.getVideoTracks()[0];
-  vt.contentHint = 'motion';
+  vt.contentHint = SCREEN_MODE[A.screenMode].hint;
   vt.onended = stopShare;
   if (!screenStream.getAudioTracks().length) toast('Compartilhando sem som. Para incluir o áudio, escolha uma aba do Chrome e ative “Compartilhar áudio”.');
   addScreenTile('me', myName, screenStream, true);
@@ -1102,26 +1113,53 @@ function stopShare(){
   paintBar();
 }
 
+// Prefere H.264 (o computador codifica no chip de vídeo, sem pesar o processador)
+// e começa a transmissão já com uma taxa boa em vez de subir aos poucos.
+function screenSdp(sdp){
+  const L = sdp.split('\r\n');
+  const mi = L.findIndex(l => l.startsWith('m=video')); if (mi < 0) return sdp;
+  let end = L.findIndex((l, i) => i > mi && l.startsWith('m=')); if (end < 0) end = L.length;
+  const name = {}, apt = {};
+  for (let i = mi; i < end; i++){
+    let m = L[i].match(/^a=rtpmap:(\d+) ([\w-]+)\//); if (m) name[m[1]] = m[2].toUpperCase();
+    m = L[i].match(/^a=fmtp:(\d+) .*apt=(\d+)/); if (m) apt[m[1]] = m[2];
+  }
+  const ORDER = ['H264', 'VP9', 'VP8', 'AV1'];
+  const rank = pt => { const r = ORDER.indexOf(name[apt[pt] || pt]); return r < 0 ? 9 : r; };
+  const parts = L[mi].split(' ');
+  L[mi] = [...parts.slice(0, 3), ...parts.slice(3).sort((a, b) => rank(a) - rank(b))].join(' ');
+  for (let i = mi; i < end; i++){
+    const m = L[i].match(/^a=fmtp:(\d+) /);
+    if (m && ORDER.includes(name[m[1]]) && !L[i].includes('x-google-start-bitrate')) L[i] += ';x-google-start-bitrate=2500';
+  }
+  return L.join('\r\n');
+}
 function startScreenCall(id){
   if (!screenStream || screenOut.has(id)) return;
-  const c = peer.call(id, screenStream, {metadata:{kind:'screen', name: myName}});
+  const c = peer.call(id, screenStream, {metadata:{kind:'screen', name: myName}, sdpTransform: screenSdp});
   if (!c) return;
   screenOut.set(id, c);
   const pc = c.peerConnection;
-  pc?.addEventListener('iceconnectionstatechange', () => { if (pc.iceConnectionState === 'connected') tuneScreen(pc); });
-  c.on('close', () => { if (screenOut.get(id) === c) screenOut.delete(id); });
+  pc?.addEventListener('iceconnectionstatechange', () => { if (pc.iceConnectionState === 'connected') retuneScreens(); });
+  c.on('close', () => { if (screenOut.get(id) === c){ screenOut.delete(id); retuneScreens(); } });
+}
+function retuneScreens(){ for (const c of screenOut.values()) if (c.peerConnection) tuneScreen(c.peerConnection); }
+// Cada pessoa recebe uma cópia: com muita gente, divide a internet de upload em vez de engasgar todo mundo.
+function screenBitrate(){
+  const q = QUALITY[quality], n = Math.max(1, screenOut.size);
+  return Math.round(Math.min(q.bitrate, Math.max(1_500_000, q.bitrate * 1.5 / n)));
 }
 function tuneScreen(pc){
-  const q = QUALITY[quality];
+  const q = QUALITY[quality], mode = SCREEN_MODE[A.screenMode];
   for (const s of pc.getSenders()){
     if (!s.track) continue;
     const p = s.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
     if (s.track.kind === 'video'){
-      p.encodings[0].maxBitrate = q.bitrate;
+      p.encodings[0].maxBitrate = screenBitrate();
       p.encodings[0].maxFramerate = q.fps;
       p.encodings[0].scaleResolutionDownBy = 1;
       p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high';
-      p.degradationPreference = 'balanced';
+      p.degradationPreference = mode.deg;
     } else p.encodings[0].maxBitrate = 192_000;
     s.setParameters(p).catch(()=>{});
   }
@@ -1137,9 +1175,15 @@ async function setQuality(k){
   const q = QUALITY[k];
   if (screenStream){
     await screenStream.getVideoTracks()[0].applyConstraints({width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.fps,max:q.fps}}).catch(()=>{});
-    for (const c of screenOut.values()) if (c.peerConnection) tuneScreen(c.peerConnection);
+    retuneScreens();
   }
   toast('Qualidade: ' + q.label + ' (' + q.desc + ')');
+}
+function setScreenMode(k){
+  A.screenMode = k; saveA(); const m = SCREEN_MODE[k];
+  if (screenStream) screenStream.getVideoTracks()[0].contentHint = m.hint;
+  retuneScreens();
+  toast('Tela: ' + m.label + ' (' + m.desc + ')');
 }
 
 // ================= menus da barra =================
@@ -1189,6 +1233,8 @@ async function buildMenu(kind, m){
   } else if (kind === 'screen'){
     head(m, 'Qualidade da transmissão');
     for (const [k,q] of Object.entries(QUALITY)) item(m, q.label, k === quality, () => setQuality(k), q.desc);
+    head(m, 'Quando a internet apertar');
+    for (const [k,sm] of Object.entries(SCREEN_MODE)) item(m, sm.label, k === A.screenMode, () => setScreenMode(k), sm.desc);
     m.insertAdjacentHTML('beforeend', '<p>Qualidade alta usa mais internet de upload, e cada pessoa na sala recebe uma cópia. Se travar para alguém, baixe um nível.<br><br>Para mandar o som de um vídeo, compartilhe a aba do Chrome e ative “Compartilhar áudio”.</p>');
   }
 }
@@ -1396,7 +1442,7 @@ function connect(){
   peer = new Peer();
   peer.on('open', id => { myId = id; tryBeacon(); });
   peer.on('call', call => {
-    if (call.metadata?.kind === 'screen'){ call.answer(); wireScreenIn(call); }
+    if (call.metadata?.kind === 'screen'){ call.answer(undefined, {sdpTransform: screenSdp}); wireScreenIn(call); }
     else { call.answer(localStream); wireCall(call, call.metadata?.name, call.metadata?.uid); }
   });
   peer.on('error', e => {
@@ -1722,6 +1768,69 @@ function toggleChat(force){
 $('#bChat').onclick = () => toggleChat();
 $('#chatX').onclick = () => toggleChat(false);
 
+// ================= dados da transmissão =================
+const statPrev = new WeakMap();
+async function screenStats(pc, dir){
+  const r = await pc.getStats(); const map = {}; r.forEach(x => map[x.id] = x);
+  let v = null, pair = null;
+  r.forEach(x => {
+    if (x.type === (dir === 'in' ? 'inbound-rtp' : 'outbound-rtp') && x.kind === 'video' && (!v || (x.frameWidth || 0) > (v.frameWidth || 0))) v = x;
+    if (x.type === 'transport' && x.selectedCandidatePairId) pair = map[x.selectedCandidatePairId];
+  });
+  if (!pair) r.forEach(x => { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') pair = x; });
+  if (!v) return null;
+  const bytes = dir === 'in' ? v.bytesReceived : v.bytesSent;
+  const prev = statPrev.get(pc); statPrev.set(pc, {bytes, t: v.timestamp});
+  return {
+    w: v.frameWidth || 0, h: v.frameHeight || 0, fps: Math.round(v.framesPerSecond || 0),
+    mbps: prev && v.timestamp > prev.t ? (bytes - prev.bytes) * 8 / (v.timestamp - prev.t) / 1000 : null,
+    codec: (map[v.codecId]?.mimeType || '').split('/')[1] || '',
+    relay: !!pair && [map[pair.localCandidateId], map[pair.remoteCandidateId]].some(c => c?.candidateType === 'relay'),
+    lim: v.qualityLimitationReason || 'none',
+    rtt: pair?.currentRoundTripTime,
+  };
+}
+function statLine(st, who){
+  const mb = st.mbps == null ? '…' : st.mbps.toFixed(1).replace('.', ',');
+  let html = `${who ? esc(who) + ' · ' : ''}${st.w}×${st.h} · ${st.fps} fps · ${mb} Mbps${st.codec ? ' · ' + esc(st.codec) : ''}`;
+  const warn = [];
+  if (st.relay) warn.push('passando por servidor (conexão mais lenta)');
+  if (st.lim === 'bandwidth') warn.push('limitada pela internet');
+  if (st.lim === 'cpu') warn.push('limitada pelo processador');
+  if (st.rtt > 0.25) warn.push('atraso alto (' + Math.round(st.rtt * 1000) + ' ms)');
+  return html + (warn.length ? `<br><span class="w">${warn.join(' · ')}</span>` : '');
+}
+function statBox(tile){
+  let el = tile.querySelector(':scope>.stat');
+  if (!el){ el = document.createElement('div'); el.className = 'stat'; tile.append(el); }
+  return el;
+}
+let statT = 0;
+async function pollScreenStats(){
+  clearTimeout(statT);
+  document.querySelectorAll('.tile>.stat').forEach(el => { if (!A.stats) el.textContent = ''; });
+  if (!A.stats || leaving) return;
+  try {
+    for (const [id, e] of screenIn){
+      const t = document.querySelector(`.tile[data-key="${CSS.escape(id + ':screen')}"]`);
+      const pc = e.call.peerConnection; if (!t || !pc) continue;
+      const st = await screenStats(pc, 'in'); statBox(t).innerHTML = st ? statLine(st) : '';
+    }
+    const mt = document.querySelector('.tile[data-key="me:screen"]');
+    if (mt){
+      const lines = [];
+      for (const [id, c] of screenOut){
+        if (!c.peerConnection) continue;
+        const st = await screenStats(c.peerConnection, 'out');
+        if (st) lines.push(statLine(st, screenOut.size > 1 ? (calls.get(id)?.name || 'Convidado') : ''));
+      }
+      statBox(mt).innerHTML = lines.length ? 'Enviando: ' + lines.join('<br>') : (screenOut.size ? 'Conectando…' : 'Ninguém assistindo ainda');
+    }
+  } catch(e){}
+  statT = setTimeout(pollScreenStats, 2000);
+}
+pollScreenStats();
+
 // ================= ajustes =================
 let setTab = 'audio', meterRAF = 0;
 function openSettings(tab){
@@ -1799,6 +1908,8 @@ async function renderSettings(){
         ${swRow('mirror', 'Espelhar minha imagem', 'Só muda para você. Os outros sempre te veem do jeito certo.')}
       </div>
       <div class="set"><h5>Compartilhar tela</h5>
+        <div class="srow"><div class="st"><b>Quando a internet apertar</b><small>Nitidez para vídeos e filmes, Fluidez para jogos.</small></div><select data-sel="screenMode" aria-label="Modo da tela">${Object.entries(SCREEN_MODE).map(([k,m]) => `<option value="${k}" ${k === A.screenMode ? 'selected' : ''}>${m.label} · ${m.desc}</option>`).join('')}</select></div>
+        ${swRow('stats', 'Mostrar dados da transmissão', 'Resolução, fps e velocidade no canto da tela compartilhada.')}
         <div class="srow"><div class="st"><b>Qualidade da transmissão</b><small>Se travar para os outros, baixe um nível.</small></div><select data-sel="screenQ" aria-label="Qualidade da transmissão">${Object.entries(QUALITY).map(([k,q]) => `<option value="${k}" ${k === quality ? 'selected' : ''}>${q.label} · ${q.desc}</option>`).join('')}</select></div>
       </div>`;
   } else {
@@ -1823,6 +1934,7 @@ async function renderSettings(){
     if (sel.dataset.sel === 'cam') await switchCam(v);
     if (sel.dataset.sel === 'camQ') setCamQ(v);
     if (sel.dataset.sel === 'screenQ') setQuality(v);
+    if (sel.dataset.sel === 'screenMode') setScreenMode(v);
   });
 }
 async function setOpt(k, v){
@@ -1840,6 +1952,7 @@ async function setOpt(k, v){
   }
   if (k === 'ptt'){ pttDown = false; applyMic(); paintBar(); toast(v ? 'Apertar para falar ligado: segure Espaço' : 'Microfone sempre aberto'); }
   if (k === 'mirror'){ refreshMirrors(); $('#preview').classList.toggle('flat', !v); }
+  if (k === 'stats') pollScreenStats();
 }
 function paintGateMark(){
   const i = document.querySelector('#meter i'); if (!i) return;
